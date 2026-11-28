@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>용돈 기입장</title>
+  <style>
+    /* 디자인은 3단계에서 작성한다. */
+  </style>
+</head>
+<body>
+  <main>
+    <h1>용돈 기입장</h1>
+
+    <!-- 현재 잔액 -->
+    <section aria-label="현재 잔액">
+      <p>현재 잔액</p>
+      <p id="balance">44,000원</p>
+    </section>
+
+    <!-- 카테고리별 지출 비율 -->
+    <section aria-label="카테고리별 지출 비율">
+      <h2>지출 비율</h2>
+      <ul id="ratio-list">
+        <li data-category="식비">식비 100%</li>
+        <li data-category="교통">교통 0%</li>
+        <li data-category="문화생활">문화생활 0%</li>
+        <li data-category="기타">기타 0%</li>
+      </ul>
+    </section>
+
+    <!-- 기록 추가 -->
+    <form id="add-form" novalidate>
+      <label>날짜 <input type="date" id="date-input"></label>
+      <label>내용 <input type="text" id="memo-input" autocomplete="off"></label>
+      <label>금액 <input type="number" id="amount-input" min="1" step="1" inputmode="numeric"></label>
+      <fieldset>
+        <legend>구분</legend>
+        <label><input type="radio" name="type" value="수입"> 수입</label>
+        <label><input type="radio" name="type" value="지출" checked> 지출</label>
+      </fieldset>
+      <label>카테고리
+        <select id="category-select">
+          <option value="식비">식비</option>
+          <option value="교통">교통</option>
+          <option value="문화생활">문화생활</option>
+          <option value="기타">기타</option>
+        </select>
+      </label>
+      <!-- 기타를 고르면 나타나는 직접 입력칸 -->
+      <label id="etc-field" hidden>기타 직접 입력
+        <input type="text" id="etc-input" placeholder="예: 선물" autocomplete="off">
+      </label>
+      <button type="submit">추가</button>
+    </form>
+
+    <!-- 날짜순 목록 (아래 두 항목은 예시이며 2단계에서 지운다) -->
+    <section aria-label="기록 목록">
+      <h2>기록</h2>
+      <ul id="record-list">
+        <li class="record">
+          <time datetime="2026-11-28">2026-11-28</time>
+          <span class="record-memo">점심</span>
+          <span class="record-category">식비</span>
+          <span class="record-amount">-6,000원</span>
+          <button type="button" class="delete-button">삭제</button>
+        </li>
+        <li class="record">
+          <time datetime="2026-11-27">2026-11-27</time>
+          <span class="record-memo">용돈</span>
+          <span class="record-category">수입</span>
+          <span class="record-amount">+50,000원</span>
+          <button type="button" class="delete-button">삭제</button>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('add-form');
+    const categorySelect = document.getElementById('category-select');
+    const etcField = document.getElementById('etc-field');
+    const etcInput = document.getElementById('etc-input');
+
+    // 지출이면서 카테고리가 기타일 때만 직접 입력칸을 보여준다.
+    function updateEtcField() {
+      const show = form.elements.type.value === '지출' && categorySelect.value === '기타';
+      etcField.hidden = !show;
+    }
+
+    form.addEventListener('change', updateEtcField);
+    categorySelect.addEventListener('change', () => {
+      if (!etcField.hidden) etcInput.focus();
+    });
+    updateEtcField();
+
+    // 나머지 기능은 2단계에서 작성한다.
+  </script>
+</body>
+</html>
