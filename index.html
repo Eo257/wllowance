@@ -710,7 +710,7 @@
     }
 
     const CAVE_CYCLE = 40; // 프레임 수 (한 프레임 160ms, 약 6초마다 용이 나타난다)
-    // 한 주기의 뒤쪽에서만 용의 밝기가 0보다 크다: 서서히 나타남 → 불 뿜기 → 사라짐
+    // 한 주기의 뒤쪽에서만 용의 밝기가 0보다 크다. 용이 보이는 동안에는 항상 불을 뿜는다.
     const DRAGON_FADE = { 25: 0.25, 26: 0.55, 27: 0.85, 36: 0.75, 37: 0.45, 38: 0.2 };
 
     function dragonVisibility(frame) {
@@ -800,17 +800,15 @@
 
         // 불
         const step = frame % CAVE_CYCLE;
-        if (step >= 28 && step <= 35) {
-          const reach = Math.min(step - 27, 4) * 6;
-          for (let i = 0; i < reach; i += 1) {
-            const spread = 1 + Math.floor(i / 5);
-            const x = -7 - i;
-            const wave = ((i + frame) % 3) - 1;
-            rect('#c92a1e', x, -19 - spread + wave, 1, spread * 2 + 1);
-            rect('#ff8a1f', x, -18 - spread + wave, 1, Math.max(1, spread * 2 - 1));
-            if (i < reach - 5) rect('#ffd23f', x, -19 + wave, 1, Math.max(1, spread - 1));
-            if (i < reach / 3) rect('#fff6e0', x, -19 + wave, 1, 1);
-          }
+        const reach = Math.min(step - 24, 4) * 6;
+        for (let i = 0; i < reach; i += 1) {
+          const spread = 1 + Math.floor(i / 5);
+          const x = -7 - i;
+          const wave = ((i + frame) % 3) - 1;
+          rect('#c92a1e', x, -19 - spread + wave, 1, spread * 2 + 1);
+          rect('#ff8a1f', x, -18 - spread + wave, 1, Math.max(1, spread * 2 - 1));
+          if (i < reach - 5) rect('#ffd23f', x, -19 + wave, 1, Math.max(1, spread - 1));
+          if (i < reach / 3) rect('#fff6e0', x, -19 + wave, 1, 1);
         }
         context.restore();
       }
@@ -955,8 +953,9 @@
       return `${amount.toLocaleString('ko-KR')}원`;
     }
 
+    // 합계가 아주 커져도 1원까지 정확하도록 BigInt로 더한다.
     function sumAmounts(items) {
-      return items.reduce((sum, record) => sum + record.amount, 0);
+      return items.reduce((sum, record) => sum + BigInt(record.amount), 0n);
     }
 
     // 최근 날짜가 위, 같은 날짜는 나중에 적은 것이 위
@@ -1034,7 +1033,7 @@
       const income = sumAmounts(records.filter((record) => record.type === '수입'));
       const expense = sumAmounts(records.filter((record) => record.type === '지출'));
       balance.textContent = formatWon(income - expense);
-      balance.classList.toggle('negative', income - expense < 0);
+      balance.classList.toggle('negative', income - expense < 0n);
     }
 
     // 지출 비율은 수입을 빼고 지출만으로 계산한다.
@@ -1045,7 +1044,8 @@
         (name) => sumAmounts(expenses.filter((record) => record.category === name))
       );
       const labels = CATEGORIES.map((name, index) => {
-        const percent = total === 0 ? 0 : Math.round((sums[index] * 100) / total);
+        // 반올림: (합 × 100 ÷ 전체 + 0.5)의 정수 부분
+        const percent = total === 0n ? 0n : (sums[index] * 200n + total) / (total * 2n);
         return `${name} ${percent}%`;
       });
       for (const element of ratioList.children) {
@@ -1053,7 +1053,7 @@
         element.querySelector('.ratio-text').textContent = labels[index];
       }
       coinChart.setAttribute('aria-label', `지출 비율 동전 그래프: ${labels.join(', ')}`);
-      drawCoinChart(sums);
+      drawCoinChart(sums.map(Number));
     }
 
     function render() {
