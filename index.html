@@ -5,96 +5,1157 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>용돈 기입장</title>
   <style>
-    /* 디자인은 3단계에서 작성한다. */
+    /* 용이 사는 던전 모험 컨셉. 외부 글꼴·그림 파일 없이 CSS와 코드로 그린 도트만 사용한다. */
+    :root {
+      color-scheme: dark;
+
+      --ink: #1a1020;
+      --stone: #2c2339;
+      --stone-light: #463a56;
+      --parchment: #f4e3b8;
+      --parchment-dark: #e2c98f;
+      --wood: #7a4a26;
+      --gold: #ffd23f;
+      --gold-dark: #c98a00;
+      --text: #2b1b12;
+      --income: #1550c4;
+      --expense: #b81d13;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #17111f;
+      /* 던전 벽돌 무늬 */
+      background-image:
+        linear-gradient(#241b30 3px, transparent 3px),
+        linear-gradient(90deg, #241b30 3px, transparent 3px),
+        linear-gradient(90deg, transparent 31px, #241b30 31px, #241b30 34px, transparent 34px);
+      background-size: 64px 32px, 64px 32px, 64px 32px;
+      background-position: 0 0, 0 0, 0 16px;
+      color: var(--text);
+      font-family: Menlo, 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    h1,
+    h2,
+    p,
+    ul,
+    fieldset {
+      margin: 0;
+      padding: 0;
+    }
+
+    ul {
+      list-style: none;
+    }
+
+    fieldset {
+      min-width: 0;
+      border: 0;
+    }
+
+    input,
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 3px dashed #ff8a1f;
+      outline-offset: 3px;
+    }
+
+    svg {
+      display: block;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .panel {
+      margin: 0 4px;
+      padding: 16px;
+      background: var(--parchment);
+      border: 4px solid var(--wood);
+      box-shadow: 0 0 0 4px var(--ink), inset 0 0 0 3px var(--parchment-dark), 0 10px 0 rgb(0 0 0 / 0.45);
+    }
+
+    h2 {
+      margin-bottom: 12px;
+      font-size: 16px;
+    }
+
+    /* ---- 던전 입구 ---- */
+    .dungeon {
+      margin: 0 4px;
+      border: 4px solid var(--ink);
+      background: var(--ink);
+      box-shadow: 0 0 0 4px var(--wood), 0 12px 0 rgb(0 0 0 / 0.45);
+    }
+
+    #cave {
+      width: 100%;
+      height: auto;
+    }
+
+    .sign {
+      padding: 10px 8px 12px;
+      border-top: 4px solid var(--ink);
+      background: repeating-linear-gradient(var(--wood) 0 10px, #653b1d 10px 13px);
+      text-align: center;
+    }
+
+    h1 {
+      color: var(--gold);
+      font-size: 30px;
+      letter-spacing: 4px;
+      text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink);
+    }
+
+    /* ---- 보유 코인 (현재 잔액) ---- */
+    .treasure {
+      background: var(--stone);
+      box-shadow: 0 0 0 4px var(--ink), inset 0 0 0 3px var(--stone-light), 0 10px 0 rgb(0 0 0 / 0.45);
+      border-color: var(--gold-dark);
+      text-align: center;
+    }
+
+    .treasure-label {
+      color: #ffeec2;
+    }
+
+    .treasure-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .big-coin {
+      flex: none;
+      width: 40px;
+      animation: spin 1.6s steps(4) infinite;
+    }
+
+    @keyframes spin {
+      50% { transform: scaleX(0.15); }
+    }
+
+    #balance {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--gold);
+      font-size: 38px;
+      text-shadow: 3px 3px 0 var(--ink);
+    }
+
+    #balance.negative {
+      color: #ff4d40;
+    }
+
+    /* ---- 지출 비율 동전 그래프 ---- */
+    .ratio-board {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    #coin-chart {
+      flex: none;
+      width: 160px;
+      height: 160px;
+      filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.3));
+    }
+
+    #ratio-list {
+      flex: 1 1 150px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #ratio-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      border: 3px solid var(--ink);
+      border-radius: 50%;
+      background: var(--category);
+    }
+
+    .icon {
+      flex: none;
+      display: block;
+      width: 26px;
+    }
+
+    /* ---- 기록 추가 ---- */
+    #add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .field > span {
+      flex: none;
+      width: 38px;
+    }
+
+    .field input {
+      flex: 1;
+      min-width: 0;
+      min-height: 42px;
+      padding: 0 10px;
+      border: 3px solid var(--ink);
+      border-radius: 0;
+      background: #fffaf0;
+      color: var(--text);
+      color-scheme: light;
+      font-size: 16px;
+    }
+
+    legend {
+      margin-bottom: 6px;
+      padding: 0;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #category-field .choices {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .choice {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .choice input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .choice > span {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      height: 100%;
+      min-height: 42px;
+      padding: 4px 2px;
+      border: 3px solid var(--ink);
+      background: var(--parchment-dark);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .choice input:checked + span {
+      background: var(--gold);
+      box-shadow: inset 0 0 0 3px #fff3b0;
+      transform: translateY(-3px);
+    }
+
+    .choice input[value="수입"]:checked + span {
+      background: var(--income);
+      box-shadow: none;
+      color: #fff;
+    }
+
+    .choice input[value="지출"]:checked + span {
+      background: var(--expense);
+      box-shadow: none;
+      color: #fff;
+    }
+
+    .choice input:focus-visible + span {
+      outline: 3px dashed #ff8a1f;
+      outline-offset: 3px;
+    }
+
+    #category-field:disabled {
+      opacity: 0.4;
+    }
+
+    #category-field:disabled .choice {
+      cursor: default;
+    }
+
+    /* ---- 게임 버튼 ---- */
+    .game-button {
+      position: relative;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 3px solid var(--ink);
+      background: var(--parchment);
+      box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.2), 0 4px 0 var(--ink);
+    }
+
+    .game-button:active {
+      transform: translateY(4px);
+      box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.2);
+    }
+
+    /* 버튼이 내려가도 위쪽 가장자리의 클릭이 빠지지 않게 누르는 영역을 늘린다. */
+    .game-button:active::before {
+      content: '';
+      position: absolute;
+      left: -3px;
+      right: -3px;
+      top: -7px;
+      height: 7px;
+    }
+
+    .add-button {
+      min-height: 50px;
+      background: var(--gold);
+      font-size: 18px;
+    }
+
+    #form-error {
+      color: var(--expense);
+    }
+
+    /* ---- 모험 기록 ---- */
+    #record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'icon memo money'
+        'icon meta action';
+      align-items: center;
+      column-gap: 10px;
+      row-gap: 4px;
+      padding: 10px;
+      border: 3px solid var(--ink);
+      border-left-width: 10px;
+      border-left-color: var(--income);
+      background: #fffaf0;
+    }
+
+    .record[data-type="지출"] {
+      border-left-color: var(--expense);
+    }
+
+    .record > .icon {
+      grid-area: icon;
+      width: 34px;
+    }
+
+    .record-memo {
+      grid-area: memo;
+      overflow-wrap: anywhere;
+    }
+
+    .record-meta {
+      grid-area: meta;
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 8px;
+      min-width: 0;
+      color: #6d5844;
+      font-size: 12px;
+    }
+
+    .record-category {
+      overflow-wrap: anywhere;
+    }
+
+    .record-money {
+      grid-area: money;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      color: var(--income);
+    }
+
+    .record-money .icon {
+      width: 18px;
+    }
+
+    .record[data-type="지출"] .record-money {
+      color: var(--expense);
+    }
+
+    .delete-button,
+    .delete-confirm {
+      grid-area: action;
+      justify-self: end;
+    }
+
+    .delete-button {
+      font-size: 12px;
+    }
+
+    .delete-confirm {
+      grid-area: auto;
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .confirm-delete-button {
+      background: #ff9a8f;
+    }
+
+    /* 좁은 화면 */
+    @media (max-width: 420px) {
+      .panel {
+        padding: 12px 10px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      #balance {
+        font-size: 30px;
+      }
+
+      .record {
+        column-gap: 6px;
+        font-size: 14px;
+      }
+
+      .record > .icon {
+        width: 28px;
+      }
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .big-coin {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>용돈 기입장</h1>
+    <!-- 던전 입구 -->
+    <header class="dungeon">
+      <canvas id="cave" width="360" height="184" role="img" aria-label="횃불이 켜진 어두운 던전 동굴. 가끔 용이 불을 뿜으며 나타나는 도트 그림"></canvas>
+      <div class="sign">
+        <h1>용돈 기입장</h1>
+      </div>
+    </header>
 
     <!-- 현재 잔액 -->
-    <section aria-label="현재 잔액">
-      <p>현재 잔액</p>
-      <p id="balance">44,000원</p>
+    <section class="panel treasure" aria-label="현재 잔액">
+      <p class="treasure-label">보유 코인 (현재 잔액)</p>
+      <div class="treasure-row">
+        <span class="big-coin" data-sprite="coin" aria-hidden="true"></span>
+        <p id="balance">0원</p>
+      </div>
     </section>
 
     <!-- 카테고리별 지출 비율 -->
-    <section aria-label="카테고리별 지출 비율">
+    <section class="panel" aria-label="카테고리별 지출 비율">
       <h2>지출 비율</h2>
-      <ul id="ratio-list">
-        <li data-category="식비">식비 100%</li>
-        <li data-category="교통">교통 0%</li>
-        <li data-category="문화생활">문화생활 0%</li>
-        <li data-category="기타">기타 0%</li>
-      </ul>
+      <div class="ratio-board">
+        <canvas id="coin-chart" width="56" height="56" role="img" aria-label="지출 비율 동전 그래프"></canvas>
+        <ul id="ratio-list">
+          <li data-category="식비"><span class="dot"></span><span class="icon" data-sprite="식비" aria-hidden="true"></span><span class="ratio-text">식비 0%</span></li>
+          <li data-category="교통"><span class="dot"></span><span class="icon" data-sprite="교통" aria-hidden="true"></span><span class="ratio-text">교통 0%</span></li>
+          <li data-category="문화생활"><span class="dot"></span><span class="icon" data-sprite="문화생활" aria-hidden="true"></span><span class="ratio-text">문화생활 0%</span></li>
+          <li data-category="기타"><span class="dot"></span><span class="icon" data-sprite="기타" aria-hidden="true"></span><span class="ratio-text">기타 0%</span></li>
+        </ul>
+      </div>
     </section>
 
     <!-- 기록 추가 -->
-    <form id="add-form" novalidate>
-      <label>날짜 <input type="date" id="date-input"></label>
-      <label>내용 <input type="text" id="memo-input" autocomplete="off"></label>
-      <label>금액 <input type="number" id="amount-input" min="1" step="1" inputmode="numeric"></label>
+    <form id="add-form" class="panel" novalidate>
+      <label class="field"><span>날짜</span><input type="date" id="date-input"></label>
+      <label class="field"><span>내용</span><input type="text" id="memo-input" autocomplete="off"></label>
+      <label class="field"><span>금액</span><input type="number" id="amount-input" min="1" step="1" inputmode="numeric"></label>
       <fieldset>
         <legend>구분</legend>
-        <label><input type="radio" name="type" value="수입"> 수입</label>
-        <label><input type="radio" name="type" value="지출" checked> 지출</label>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="type" value="수입" autocomplete="off"><span>+ 수입</span></label>
+          <label class="choice"><input type="radio" name="type" value="지출" autocomplete="off" checked><span>- 지출</span></label>
+        </div>
       </fieldset>
-      <label>카테고리
-        <select id="category-select">
-          <option value="식비">식비</option>
-          <option value="교통">교통</option>
-          <option value="문화생활">문화생활</option>
-          <option value="기타">기타</option>
-        </select>
-      </label>
+      <fieldset id="category-field">
+        <legend>카테고리</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="category" value="식비" autocomplete="off" checked><span><span class="icon" data-sprite="식비" aria-hidden="true"></span>식비</span></label>
+          <label class="choice"><input type="radio" name="category" value="교통" autocomplete="off"><span><span class="icon" data-sprite="교통" aria-hidden="true"></span>교통</span></label>
+          <label class="choice"><input type="radio" name="category" value="문화생활" autocomplete="off"><span><span class="icon" data-sprite="문화생활" aria-hidden="true"></span>문화생활</span></label>
+          <label class="choice"><input type="radio" name="category" value="기타" autocomplete="off"><span><span class="icon" data-sprite="기타" aria-hidden="true"></span>기타</span></label>
+        </div>
+      </fieldset>
       <!-- 기타를 고르면 나타나는 직접 입력칸 -->
-      <label id="etc-field" hidden>기타 직접 입력
-        <input type="text" id="etc-input" placeholder="예: 선물" autocomplete="off">
+      <label id="etc-field" class="field" hidden><span>기타</span>
+        <input type="text" id="etc-input" placeholder="직접 입력 (예: 선물)" autocomplete="off" aria-label="기타 직접 입력">
       </label>
-      <button type="submit">추가</button>
+      <button type="submit" class="game-button add-button">추가</button>
+      <p id="form-error" role="alert" hidden></p>
     </form>
 
-    <!-- 날짜순 목록 (아래 두 항목은 예시이며 2단계에서 지운다) -->
-    <section aria-label="기록 목록">
-      <h2>기록</h2>
-      <ul id="record-list">
-        <li class="record">
-          <time datetime="2026-11-28">2026-11-28</time>
-          <span class="record-memo">점심</span>
-          <span class="record-category">식비</span>
-          <span class="record-amount">-6,000원</span>
-          <button type="button" class="delete-button">삭제</button>
-        </li>
-        <li class="record">
-          <time datetime="2026-11-27">2026-11-27</time>
-          <span class="record-memo">용돈</span>
-          <span class="record-category">수입</span>
-          <span class="record-amount">+50,000원</span>
-          <button type="button" class="delete-button">삭제</button>
-        </li>
-      </ul>
+    <!-- 날짜순 목록 -->
+    <section class="panel" aria-label="기록 목록">
+      <h2>모험 기록</h2>
+      <ul id="record-list"></ul>
     </section>
   </main>
 
   <script>
+    const STORAGE_KEY = 'allowance';
+    const CATEGORIES = ['식비', '교통', '문화생활', '기타'];
+    const CATEGORY_COLORS = { 식비: '#ef5b3c', 교통: '#2f9be0', 문화생활: '#a463f2', 기타: '#3fb950' };
+    const TYPES = ['수입', '지출'];
+    const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
     const form = document.getElementById('add-form');
-    const categorySelect = document.getElementById('category-select');
+    const dateInput = document.getElementById('date-input');
+    const memoInput = document.getElementById('memo-input');
+    const amountInput = document.getElementById('amount-input');
+    const categoryField = document.getElementById('category-field');
     const etcField = document.getElementById('etc-field');
     const etcInput = document.getElementById('etc-input');
+    const formError = document.getElementById('form-error');
+    const balance = document.getElementById('balance');
+    const ratioList = document.getElementById('ratio-list');
+    const recordList = document.getElementById('record-list');
+    const coinChart = document.getElementById('coin-chart');
+    const cave = document.getElementById('cave');
 
-    // 지출이면서 카테고리가 기타일 때만 직접 입력칸을 보여준다.
-    function updateEtcField() {
-      const show = form.elements.type.value === '지출' && categorySelect.value === '기타';
-      etcField.hidden = !show;
+    let records = loadRecords();
+
+    // ---- 도트 그림 (한 글자가 한 칸, 점은 빈 칸) ----
+
+    const PALETTE = {
+      k: '#1a1020', w: '#fff6e0', m: '#b5522e', h: '#f09a63', b: '#a9713d',
+      s: '#b9c2d0', a: '#ffb627', n: '#9c5a2c', y: '#ffd23f', o: '#d18b00',
+      g: '#3fa34d', B: '#e8d27a', H: '#e8e0c8', e: '#ffe600', t: '#ffffff',
+      r: '#e03c31', u: '#3566c9'
+    };
+
+    const SPRITES = {
+      // 식비: 고기
+      식비: [
+        '.....kkkk...',
+        '...kkmmmmkk.',
+        '..kmmhhmmmmk',
+        '..kmhhmmmmmk',
+        '..kmmmmmmmmk',
+        '..kmmmmmmmk.',
+        '...kkmmmkk..',
+        '..kwk.kkk...',
+        'kkwwk.......',
+        'kwwk........',
+        '.kk.........'
+      ],
+      // 교통: 기사의 말
+      교통: [
+        '....k.k.....',
+        '...kbkbk....',
+        '..kbbbbbk...',
+        '.kbbkbbbbk..',
+        'kbbbbbbbbbk.',
+        'kbbbbkbbbbk.',
+        '.kkkk.kbbbk.',
+        '.....kbbbbk.',
+        '....kbbbbbk.',
+        '...kkkkkkkk.',
+        '..kssssssssk',
+        '..kkkkkkkkkk'
+      ],
+      // 문화생활: 맥주잔
+      문화생활: [
+        '..wwwwww....',
+        '.wwwwwwwww..',
+        '.kwwkwwwkk..',
+        '.kaaaaaakkk.',
+        '.kawaaaak.k.',
+        '.kawaaaak.k.',
+        '.kawaaaak.k.',
+        '.kawaaaakkk.',
+        '.kaaaaaakk..',
+        '.kaaaaaak...',
+        '.kkkkkkkk...'
+      ],
+      // 기타: 보물상자
+      기타: [
+        '..kkkkkkkk..',
+        '.knnnnnnnnk.',
+        'knnynnnnynnk',
+        'knnynnnnynnk',
+        'kkkkkyykkkkk',
+        'knnyykkyynnk',
+        'knnynyynynnk',
+        'knnynnnnynnk',
+        'kkkkkkkkkkkk'
+      ],
+      coin: [
+        '...kkkk...',
+        '.kkyyyykk.',
+        '.kywwyyyk.',
+        'kywyooyyyk',
+        'kywyoyyyok',
+        'kyyyoyyyok',
+        'kyyyooyyok',
+        '.kyyyyyok.',
+        '.kkyoookk.',
+        '...kkkk...'
+      ],
+      dragon: [
+        '..............HH........',
+        '.............HHk..HH....',
+        '............kggk.HHk....',
+        '.........kkkgggkkggk....',
+        '.......kkgggggggggk.....',
+        '.....kkgggggggggggkk....',
+        '....kggggeekggggggggk...',
+        '..kkgggggeekgggggggggk..',
+        '.kggggggggggggggggggggk.',
+        'kgkgggggggggggggggggggk.',
+        'kgggggggggggkkggggggggk.',
+        'kkkkkkkkkkkkgggggggggk..',
+        '.ktkktkktkk.kgggggggk...',
+        '.k.........kggBBBggk....',
+        '.ktkktkktkkgggBBBgk.....',
+        '..kggggggggggBBBBk......',
+        '...kkkkkkkggBBBBk.......',
+        '..........kkkkkk........'
+      ]
+    };
+
+    function createSprite(rows) {
+      const svgNamespace = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNamespace, 'svg');
+      const width = Math.max(...rows.map((row) => row.length));
+      svg.setAttribute('viewBox', `0 0 ${width} ${rows.length}`);
+      svg.setAttribute('shape-rendering', 'crispEdges');
+      rows.forEach((row, y) => {
+        [...row].forEach((letter, x) => {
+          if (!PALETTE[letter]) return;
+          const dot = document.createElementNS(svgNamespace, 'rect');
+          dot.setAttribute('x', x);
+          dot.setAttribute('y', y);
+          dot.setAttribute('width', 1);
+          dot.setAttribute('height', 1);
+          dot.setAttribute('fill', PALETTE[letter]);
+          svg.append(dot);
+        });
+      });
+      return svg;
     }
 
-    form.addEventListener('change', updateEtcField);
-    categorySelect.addEventListener('change', () => {
-      if (!etcField.hidden) etcInput.focus();
-    });
-    updateEtcField();
+    // ---- 던전 동굴 그림 ----
 
-    // 나머지 기능은 2단계에서 작성한다.
+    function drawSprite(context, rows, left, top, scale = 1) {
+      rows.forEach((row, y) => {
+        [...row].forEach((letter, x) => {
+          if (!PALETTE[letter]) return;
+          context.fillStyle = PALETTE[letter];
+          context.fillRect(left + x * scale, top + y * scale, scale, scale);
+        });
+      });
+    }
+
+    const CAVE_CYCLE = 40; // 프레임 수 (한 프레임 160ms, 약 6초마다 용이 나타난다)
+    // 한 주기의 뒤쪽에서만 용의 밝기가 0보다 크다: 서서히 나타남 → 불 뿜기 → 사라짐
+    const DRAGON_FADE = { 25: 0.25, 26: 0.55, 27: 0.85, 36: 0.75, 37: 0.45, 38: 0.2 };
+
+    function dragonVisibility(frame) {
+      const step = frame % CAVE_CYCLE;
+      if (step >= 28 && step <= 35) return 1;
+      return DRAGON_FADE[step] || 0;
+    }
+
+    // 평소에는 어둠뿐이고, 용이 불을 뿜을 때만 동굴 속이 보인다.
+    function drawCave(frame) {
+      const context = cave.getContext('2d');
+      context.setTransform(2, 0, 0, 2, 0, 0); // 아래 좌표는 180 × 92 기준
+      const rect = (color, x, y, width, height) => {
+        context.fillStyle = color;
+        context.fillRect(x, y, width, height);
+      };
+      // 점이 삼각형 안에 있으면 칠한다.
+      const triangle = (color, [ax, ay], [bx, by], [cx, cy]) => {
+        const side = (x, y, x1, y1, x2, y2) => (x - x2) * (y1 - y2) - (x1 - x2) * (y - y2);
+        for (let y = Math.min(ay, by, cy); y <= Math.max(ay, by, cy); y += 1) {
+          for (let x = Math.min(ax, bx, cx); x <= Math.max(ax, bx, cx); x += 1) {
+            const d = [side(x, y, ax, ay, bx, by), side(x, y, bx, by, cx, cy), side(x, y, cx, cy, ax, ay)];
+            if (!(d.some((v) => v < 0) && d.some((v) => v > 0))) rect(color, x, y, 1, 1);
+          }
+        }
+      };
+
+      // 돌벽
+      rect('#241c30', 0, 0, 180, 92);
+      for (let row = 0; row < 11; row += 1) {
+        for (let column = -1; column < 12; column += 1) {
+          const shade = ['#463a56', '#3d3250', '#51445f'][(row * 7 + column * 5 + 21) % 3];
+          const x = column * 18 + (row % 2) * 9;
+          rect(shade, x, row * 9, 17, 8);
+          rect('#5e5070', x, row * 9, 17, 1);
+        }
+      }
+
+      // 동굴 입구: 바깥 돌 테두리와 안쪽 어둠 (그림 아래 끝까지 이어진다)
+      for (let y = 0; y < 92; y += 1) {
+        for (let x = 20; x < 160; x += 1) {
+          const distance = Math.hypot((x - 90) / 56, (y - 92) / 82);
+          if (distance < 1) {
+            rect(distance > 0.88 ? '#17101f' : distance > 0.72 ? '#0d0813' : '#050308', x, y, 1, 1);
+          } else if (distance < 1.16) {
+            const stone = Math.floor((Math.atan2(y - 92, x - 90) + Math.PI) * 6);
+            rect(distance < 1.03 ? '#1a1020' : stone % 2 ? '#8a7b99' : '#6f627f', x, y, 1, 1);
+          }
+        }
+      }
+
+      const visibility = dragonVisibility(frame);
+      if (visibility > 0) {
+        context.save();
+        context.beginPath();
+        context.ellipse(90, 92, 55, 81, 0, Math.PI, Math.PI * 2);
+        context.clip();
+        context.globalAlpha = visibility;
+
+        // 불빛
+        [[44, 0.1], [30, 0.12], [18, 0.14]].forEach(([radius, alpha]) => {
+          context.fillStyle = `rgba(255, 120, 30, ${alpha})`;
+          context.beginPath();
+          context.arc(78, 64, radius, 0, Math.PI * 2);
+          context.fill();
+        });
+
+        // 용: 동굴 바닥 가운데를 원점으로, 한 도트를 1.5칸 크기로 그린다.
+        context.translate(90, 92);
+        context.scale(1.5, 1.5);
+
+        // 날개
+        triangle('#6e2236', [7, -11], [28, -37], [29, -4]);
+        triangle('#9c3a50', [9, -12], [26, -33], [19, -13]);
+
+        // 목과 몸통
+        for (let y = -18; y < 0; y += 1) {
+          const left = 3 - Math.floor((y + 18) / 4);
+          const right = 15 + Math.floor((y + 18) * 0.8);
+          rect(PALETTE.g, left, y, right - left, 1);
+          rect((y + 18) % 2 ? '#c3a94e' : PALETTE.B, left, y, 5, 1);
+          if ((y + 18) % 3 === 2) rect('#2c7a3a', left + 8, y, Math.max(0, right - left - 11), 1);
+        }
+
+        // 머리
+        drawSprite(context, SPRITES.dragon, -7, -32);
+
+        // 불
+        const step = frame % CAVE_CYCLE;
+        if (step >= 28 && step <= 35) {
+          const reach = Math.min(step - 27, 4) * 6;
+          for (let i = 0; i < reach; i += 1) {
+            const spread = 1 + Math.floor(i / 5);
+            const x = -7 - i;
+            const wave = ((i + frame) % 3) - 1;
+            rect('#c92a1e', x, -19 - spread + wave, 1, spread * 2 + 1);
+            rect('#ff8a1f', x, -18 - spread + wave, 1, Math.max(1, spread * 2 - 1));
+            if (i < reach - 5) rect('#ffd23f', x, -19 + wave, 1, Math.max(1, spread - 1));
+            if (i < reach / 3) rect('#fff6e0', x, -19 + wave, 1, 1);
+          }
+        }
+        context.restore();
+      }
+
+      // 종유석
+      [[58, 26, 10], [74, 13, 13], [103, 13, 8], [119, 24, 12]].forEach(([x, y, length]) => {
+        for (let i = 0; i < length; i += 1) {
+          const width = Math.max(1, Math.ceil((length - i) / 2));
+          rect('#6f627f', x - Math.floor(width / 2), y + i, width, 1);
+        }
+      });
+
+      // 횃불
+      [16, 163].forEach((x, index) => {
+        const flicker = (frame + index * 2) % 3;
+        [[20, 0.07], [14, 0.1], [9, 0.16]].forEach(([radius, alpha]) => {
+          context.fillStyle = `rgba(255, 150, 40, ${alpha})`;
+          context.beginPath();
+          context.arc(x + 1, 40, radius + flicker, 0, Math.PI * 2);
+          context.fill();
+        });
+        rect('#1a1020', x - 2, 46, 7, 3);
+        rect(PALETTE.n, x, 47, 3, 17);
+        rect('#1a1020', x - 2, 57, 7, 2);
+        rect('#e03c31', x - 2, 38 + flicker, 7, 8 - flicker);
+        rect('#ff8a1f', x - 1, 35 + flicker, 5, 10 - flicker);
+        rect('#ffd23f', x, 39 - flicker, 3, 6 + flicker);
+        rect('#fff6e0', x + 1, 42, 1, 3);
+        rect('#ff8a1f', x + (flicker * 2) - 1, 31 + flicker, 1, 2);
+      });
+    }
+
+    function startCave() {
+      let frame = 0;
+      drawCave(frame);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      setInterval(() => {
+        frame += 1;
+        drawCave(frame);
+      }, 160);
+    }
+
+    // ---- 지출 비율 동전 그래프 ----
+
+    const COIN_MARK = ['k.....k', 'k..k..k', 'kkkkkkk', 'k.k.k.k', '.k...k.']; // ₩
+
+    // sums: CATEGORIES 순서의 지출 합계. 12시 방향부터 시계 방향으로 칠한다.
+    function drawCoinChart(sums) {
+      const context = coinChart.getContext('2d');
+      const size = coinChart.width;
+      const center = size / 2;
+      const total = sums.reduce((sum, value) => sum + value, 0);
+      context.clearRect(0, 0, size, size);
+
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          const dx = x + 0.5 - center;
+          const dy = y + 0.5 - center;
+          const radius = Math.hypot(dx, dy);
+          if (radius > 28) continue;
+
+          let color;
+          if (radius > 26) {
+            color = PALETTE.k;
+          } else if (radius > 22) {
+            // 동전 테두리: 왼쪽 위는 밝게, 톱니 무늬
+            const notch = Math.floor((Math.atan2(dy, dx) + Math.PI) * 9) % 2;
+            color = dx + dy < 0 ? (notch ? '#ffe680' : '#ffd23f') : (notch ? '#d18b00' : '#a86e00');
+          } else if (radius > 20.8 || (radius > 8 && radius <= 9.2)) {
+            color = PALETTE.k;
+          } else if (radius <= 8) {
+            color = PALETTE.y;
+          } else if (total === 0) {
+            color = '#e6b532';
+          } else {
+            const position = ((Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+            let end = 0;
+            const index = sums.findIndex((value) => {
+              end += value / total;
+              return value > 0 && position < end;
+            });
+            // 계산 오차로 마지막 칸을 벗어나면 마지막 지출 카테고리로 칠한다.
+            const last = sums.reduce((found, value, i) => (value > 0 ? i : found), 0);
+            color = CATEGORY_COLORS[CATEGORIES[index === -1 ? last : index]];
+          }
+          context.fillStyle = color;
+          context.fillRect(x, y, 1, 1);
+        }
+      }
+      drawSprite(context, COIN_MARK, Math.round(center - 3.5), Math.round(center - 2.5));
+    }
+
+    // ---- 저장·불러오기 ----
+
+    function isValidRecord(record) {
+      if (record === null || typeof record !== 'object') return false;
+      const common = typeof record.id === 'string'
+        && typeof record.date === 'string' && DATE_PATTERN.test(record.date)
+        && typeof record.memo === 'string'
+        && Number.isSafeInteger(record.amount) && record.amount >= 1
+        && TYPES.includes(record.type);
+      if (!common) return false;
+      if (record.type === '수입') return true;
+      return CATEGORIES.includes(record.category)
+        && (record.etc === undefined || typeof record.etc === 'string');
+    }
+
+    function loadRecords() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(saved) ? saved.filter(isValidRecord) : [];
+      } catch (error) {
+        console.warn('저장된 기록을 읽지 못해 빈 목록으로 시작합니다.', error);
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (error) {
+        console.error('기록을 저장하지 못했습니다.', error);
+        alert('기록을 저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인하세요.');
+      }
+    }
+
+    function createId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    // ---- 계산과 표시 형식 ----
+
+    // 컴퓨터의 현지 시간 기준 오늘 (YYYY-MM-DD)
+    function todayKey() {
+      const today = new Date();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      return `${today.getFullYear()}-${month}-${day}`;
+    }
+
+    function formatWon(amount) {
+      return `${amount.toLocaleString('ko-KR')}원`;
+    }
+
+    function sumAmounts(items) {
+      return items.reduce((sum, record) => sum + record.amount, 0);
+    }
+
+    // 최근 날짜가 위, 같은 날짜는 나중에 적은 것이 위
+    function sortedRecords() {
+      return [...records].reverse().sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    // ---- 화면 그리기 ----
+
+    function createElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function createButton(className, text) {
+      const button = createElement('button', `game-button ${className}`, text);
+      button.type = 'button';
+      return button;
+    }
+
+    function createIcon(name) {
+      const icon = createElement('span', 'icon');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.append(createSprite(SPRITES[name]));
+      return icon;
+    }
+
+    function categoryLabel(record) {
+      if (record.type === '수입') return '수입';
+      return (record.category === '기타' && record.etc) || record.category;
+    }
+
+    function createRecordElement(record) {
+      const item = createElement('li', 'record');
+      item.dataset.id = record.id;
+      item.dataset.type = record.type;
+
+      const date = createElement('time', 'record-date', record.date);
+      date.dateTime = record.date;
+
+      const meta = createElement('span', 'record-meta');
+      meta.append(date, createElement('span', 'record-category', categoryLabel(record)));
+
+      const sign = record.type === '수입' ? '+' : '-';
+      const money = createElement('span', 'record-money');
+      money.append(createIcon('coin'), createElement('span', 'record-amount', sign + formatWon(record.amount)));
+
+      const confirmRow = createElement('span', 'delete-confirm');
+      confirmRow.hidden = true;
+      confirmRow.append(
+        '삭제할까요?',
+        createButton('confirm-delete-button', '삭제하기'),
+        createButton('cancel-delete-button', '취소')
+      );
+
+      item.append(
+        createIcon(record.type === '수입' ? 'coin' : record.category),
+        createElement('span', 'record-memo', record.memo),
+        money,
+        meta,
+        createButton('delete-button', '삭제'),
+        confirmRow
+      );
+      return item;
+    }
+
+    function renderList() {
+      recordList.replaceChildren(...sortedRecords().map(createRecordElement));
+    }
+
+    // 잔액 = 수입 합계 − 지출 합계
+    function renderBalance() {
+      const income = sumAmounts(records.filter((record) => record.type === '수입'));
+      const expense = sumAmounts(records.filter((record) => record.type === '지출'));
+      balance.textContent = formatWon(income - expense);
+      balance.classList.toggle('negative', income - expense < 0);
+    }
+
+    // 지출 비율은 수입을 빼고 지출만으로 계산한다.
+    function renderRatios() {
+      const expenses = records.filter((record) => record.type === '지출');
+      const total = sumAmounts(expenses);
+      const sums = CATEGORIES.map(
+        (name) => sumAmounts(expenses.filter((record) => record.category === name))
+      );
+      const labels = CATEGORIES.map((name, index) => {
+        const percent = total === 0 ? 0 : Math.round((sums[index] * 100) / total);
+        return `${name} ${percent}%`;
+      });
+      for (const element of ratioList.children) {
+        const index = CATEGORIES.indexOf(element.dataset.category);
+        element.querySelector('.ratio-text').textContent = labels[index];
+      }
+      coinChart.setAttribute('aria-label', `지출 비율 동전 그래프: ${labels.join(', ')}`);
+      drawCoinChart(sums);
+    }
+
+    function render() {
+      renderList();
+      renderBalance();
+      renderRatios();
+    }
+
+    // ---- 입력 칸 ----
+
+    // 수입이면 카테고리를 끄고, 지출이면서 기타일 때만 직접 입력칸을 보여준다.
+    function updateFields() {
+      const isExpense = form.elements.type.value === '지출';
+      categoryField.disabled = !isExpense;
+      etcField.hidden = !(isExpense && form.elements.category.value === '기타');
+    }
+
+    function showError(message, field) {
+      formError.textContent = message;
+      formError.hidden = false;
+      field.focus();
+    }
+
+    // ---- 이벤트 ----
+
+    form.addEventListener('change', updateFields);
+    // 기타를 클릭해서 고르면 바로 직접 입력칸에 쓸 수 있게 한다.
+    categoryField.addEventListener('click', (event) => {
+      if (event.target.value === '기타' && event.detail > 0) {
+        updateFields();
+        etcInput.focus();
+      }
+    });
+
+    // 한글 조합 중의 Enter로 폼이 두 번 제출되지 않게 막는다.
+    form.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.isComposing || event.keyCode === 229)) {
+        event.preventDefault();
+      }
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const date = dateInput.value;
+      const memo = memoInput.value.trim();
+      const amount = Number(amountInput.value);
+      const type = form.elements.type.value;
+
+      if (!DATE_PATTERN.test(date)) return showError('날짜를 선택해 주세요.', dateInput);
+      if (memo === '') return showError('내용을 입력해 주세요.', memoInput);
+      if (!Number.isSafeInteger(amount) || amount < 1) {
+        return showError('금액은 1원 이상의 정수로 입력해 주세요.', amountInput);
+      }
+
+      const record = { id: createId(), date, memo, amount, type };
+      if (type === '지출') {
+        record.category = form.elements.category.value;
+        if (record.category === '기타') record.etc = etcInput.value.trim();
+      }
+
+      records.push(record);
+      saveRecords();
+      render();
+
+      formError.hidden = true;
+      memoInput.value = '';
+      amountInput.value = '';
+      etcInput.value = '';
+      memoInput.focus();
+    });
+
+    recordList.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const item = button.closest('.record');
+
+      if (button.classList.contains('confirm-delete-button')) {
+        records = records.filter((record) => record.id !== item.dataset.id);
+        saveRecords();
+        item.remove();
+        renderBalance();
+        renderRatios();
+        return;
+      }
+
+      const asking = button.classList.contains('delete-button');
+      item.querySelector('.delete-button').hidden = asking;
+      item.querySelector('.delete-confirm').hidden = !asking;
+      item.querySelector(asking ? '.cancel-delete-button' : '.delete-button').focus();
+    });
+
+    for (const slot of document.querySelectorAll('[data-sprite]')) {
+      slot.append(createSprite(SPRITES[slot.dataset.sprite]));
+    }
+    for (const element of ratioList.children) {
+      element.style.setProperty('--category', CATEGORY_COLORS[element.dataset.category]);
+    }
+    dateInput.value = todayKey();
+    updateFields();
+    render();
+    startCave();
   </script>
 </body>
 </html>

@@ -20,6 +20,8 @@
 
 - [allowance-STEPS.md](allowance-STEPS.md)의 단계(뼈대 → 기능 → 디자인 → 점검) 순서대로 진행하고, 확인을 마친 항목에 체크합니다.
 - 마크다운 문서는 한국어로 작성합니다.
+- 디자인은 용이 사는 던전 모험 게임 컨셉입니다. 용은 불을 뿜을 때만 보입니다(`dragonVisibility()`). 외부 글꼴·그림 파일 없이 CSS와 코드로 그린 도트(`SPRITES`, `drawCave()`, `drawCoinChart()`)만 사용합니다.
+- 카테고리 색은 `CATEGORY_COLORS`, 아이콘은 `SPRITES`의 같은 이름 항목에 있습니다.
 
 ## 요구사항에서 놓치기 쉬운 점
 
